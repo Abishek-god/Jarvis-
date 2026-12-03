@@ -1,6 +1,6 @@
 # JARVIS AI
 
-A Windows-native desktop assistant with local "Hey Jarvis" wake-word detection, automatic Windows startup, background tray operation, continuous voice turns, local barge-in interruption, and SQLite conversation history.
+A Windows-native desktop assistant with local "Hey Jarvis" wake-word detection, automatic Windows startup, background tray operation, continuous voice turns, local barge-in interruption, SQLite conversation history, and a vision-guided computer-use agent.
 
 ## Always-on and voice behavior
 
@@ -32,7 +32,8 @@ Recent turns are restored on startup and supplied as conversation context to the
 - LLM: OpenAI-compatible cloud API (OmniRoute supported)
 - Persistent history: SQLite on the local PC
 - Startup: per-user Windows Run registry entry
-- Automation: explicit allowlisted tools with user approval
+- Computer use: screenshot-guided mouse, keyboard, window focus, scrolling, approved app launch, and validated website opening
+- Automation: bounded UI tools; no arbitrary shell or model-generated terminal commands
 
 ## Requirements
 
@@ -64,13 +65,19 @@ The first launch enables Start with Windows by default. Change this from the JAR
 
 Keep credentials in your local .env file or Windows Credential Manager. Never commit .env.
 
+## Windows computer-use agent
+
+JARVIS can inspect the desktop using screenshots, list and focus visible windows, click visible controls, type ordinary text, use a restricted set of keyboard shortcuts, scroll, launch Notepad/Calculator/Paint/VS Code, and open validated HTTP(S) URLs. It uses an observe → act → verify loop and is limited to eight tool rounds per request. The cloud model receives the user's request and desktop screenshots when needed; mouse/keyboard execution happens locally through PyAutoGUI. The configured model/provider must support OpenAI-compatible tool calling and image inputs for visual desktop operation.
+
+The agent has no terminal or arbitrary shell tool. It is instructed to ask before purchases, financial transfers, submissions, deletions, security changes, or sending/posting messages. Keep the desktop visible and supervise JARVIS while it controls applications.
+
 ## Privacy and safety
 
 - Wake-word and barge-in detection are local; those microphone streams are not sent to cloud services.
 - After activation, each detected speech turn is sent to Deepgram for transcription; the transcript is sent to the configured LLM.
 - Local SQLite stores conversation text on this PC. Clear it from the tray menu at any time.
 - The tray menu can pause/resume wake-word listening, disable Windows startup, or exit JARVIS.
-- JARVIS must not execute arbitrary model-generated shell commands. Desktop actions remain narrow, allowlisted tools. Destructive or externally visible actions require explicit confirmation.
+- JARVIS does not execute arbitrary model-generated shell commands. Desktop interaction uses a small set of validated local UI tools. The agent is instructed to request confirmation before destructive or externally visible actions; supervise the desktop while it runs.
 
 ## Development status
 
@@ -84,6 +91,9 @@ Keep credentials in your local .env file or Windows Credential Manager. Never co
 - [x] SQLite conversation history restored on app startup
 - [x] Tray action to clear local conversation history
 - [x] Unit tests for SQLite memory
+- [x] Screenshot-guided computer-use tool loop
+- [x] Bounded mouse, keyboard, window, scroll, app-launch, and website tools
+- [ ] Runtime validation of computer-use tool calling and vision support with the configured LLM provider
 - [ ] Runtime validation on Windows with real microphone, speakers, wake model, and provider credentials
 - [ ] More robust acoustic echo cancellation and configurable microphone sensitivity
 
