@@ -46,7 +46,7 @@ class VoiceSessionWorker(QObject):
             speech = DeepgramSpeech(self.settings.deepgram_api_key, self.settings.llm_timeout_seconds)
             self.status.emit("Listening — speak naturally")
             while not self.stop_event.is_set():
-                transcript = speech.record_utterance()
+                transcript = speech.record_utterance(stop_event=self.stop_event)
                 if self.stop_event.is_set() or transcript is None:
                     break
                 if not transcript.strip():
