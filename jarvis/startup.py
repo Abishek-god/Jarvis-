@@ -5,7 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import QSettings
 
 class WindowsStartup:
-    RUN_KEY = r"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+    RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
     def __init__(self, app_name: str) -> None:
         self.app_name = app_name
         self.settings = QSettings("JARVIS AI", app_name)
@@ -30,8 +30,8 @@ class WindowsStartup:
                 pythonw = exe.with_name("pythonw.exe")
                 launcher = pythonw if pythonw.exists() else exe
                 script = Path(sys.argv[0]).resolve()
-                winreg.SetValueEx(key, self.app_name, 0, winreg.REG_SZ,
-                                  f'"{launcher}" "{script}" --background')
+                command = f'"{launcher}" "{script}" --background'
+                winreg.SetValueEx(key, self.app_name, 0, winreg.REG_SZ, command)
             else:
                 try: winreg.DeleteValue(key, self.app_name)
                 except FileNotFoundError: pass
