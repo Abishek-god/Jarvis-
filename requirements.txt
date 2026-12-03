@@ -5,6 +5,7 @@ requests>=2.32,<3
 websocket-client>=1.8,<2
 sounddevice>=0.5,<1
 numpy>=2.0,<3
+openwakeword>=0.6,<1
 keyring>=25,<26
 aiofiles>=24,<25
 pytest>=8,<9
