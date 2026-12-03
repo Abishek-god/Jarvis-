@@ -5,7 +5,7 @@ from PySide6.QtCore import QObject, QThread, Signal, Slot, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QMainWindow,
     QMessageBox, QMenu, QPushButton, QSystemTrayIcon, QTextBrowser,
-    QVBoxLayout, QWidget)
+    QVBoxLayout, QWidget, QStyle)
 from jarvis.config import Settings
 from jarvis.llm import LLMClient, LLMConfigurationError
 from jarvis.speech import DeepgramSpeech
@@ -86,7 +86,7 @@ class JarvisWindow(QMainWindow):
         layout.addWidget(footer); self.setCentralWidget(root)
 
     def _build_tray(self):
-        self.tray=QSystemTrayIcon(self); self.tray.setToolTip("JARVIS AI — local wake-word assistant")
+        self.tray=QSystemTrayIcon(self); self.tray.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon)); self.tray.setToolTip("JARVIS AI — local wake-word assistant")
         menu=QMenu(); show=QAction("Open JARVIS",self); show.triggered.connect(self.show_and_raise); menu.addAction(show)
         self.startup_action=QAction("Start with Windows",self); self.startup_action.setCheckable(True)
         self.startup_action.setChecked(self.startup.is_enabled()); self.startup_action.toggled.connect(self.startup.set_enabled); menu.addAction(self.startup_action)
