@@ -53,8 +53,13 @@ JARVIS must not execute arbitrary model-generated shell commands. Desktop action
 ## Development status
 
 - [x] Repository and project foundation
-- [ ] Desktop chat interface and cloud LLM connection
-- [ ] Deepgram streaming STT
-- [ ] Deepgram TTS and interruptible playback
-- [ ] Permission-gated Windows tools
+- [x] Futuristic PySide6 desktop chat shell
+- [x] OpenAI-compatible cloud LLM adapter
+- [x] Deepgram short-clip STT and Aura-2 TTS service adapters
+- [x] Initial allowlisted Windows application and website tools
+- [ ] Wire push-to-talk and spoken replies into the desktop UI
+- [ ] Move all speech/network work into cancellable background workers
+- [ ] Add structured LLM tool calling and approval prompts
 - [ ] SQLite conversation history and installer
+
+The current UI supports text chat. Speech adapters and safe desktop tools are present as separate modules but are not yet connected to UI controls. Runtime validation on Windows with real API credentials is still required.
