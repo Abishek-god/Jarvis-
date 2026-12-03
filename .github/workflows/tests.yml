@@ -1,0 +1,20 @@
+name: JARVIS checks
+
+on:
+  push:
+    branches: [main, feature/always-on-local-wake-word]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python modules
+        run: python -m compileall -q main.py jarvis tests
+      - name: Test local conversation memory
+        run: python -m unittest discover -s tests -v
