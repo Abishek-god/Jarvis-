@@ -1,4 +1,4 @@
-"""OpenAI-compatible cloud LLM adapter (OmniRoute-compatible)."""
+"""OpenAI-compatible cloud LLM and computer-use agent adapter."""
 from openai import OpenAI
 
 from jarvis.config import Settings
@@ -23,10 +23,6 @@ class LLMClient:
         )
 
     def reply(self, messages: list[dict[str, str]]) -> str:
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            temperature=0.6,
-        )
-        content = response.choices[0].message.content
-        return content.strip() if content else "I couldn't generate a text response."
+        """Answer normally or use bounded desktop tools when the task needs them."""
+        from jarvis.agent import run_computer_agent
+        return run_computer_agent(self.client, self.model, messages, max_steps=8)
