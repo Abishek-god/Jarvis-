@@ -22,7 +22,7 @@ class DeepgramSpeech:
     def record_utterance(
         self, sample_rate: int = 16000, silence_seconds: float = 1.0,
         idle_timeout: float = 9.0, max_seconds: float = 22.0,
-        energy_threshold: float = 420.0,
+        energy_threshold: float = 420.0, stop_event: threading.Event | None = None,
     ) -> str | None:
         """Record one speech turn until silence. None means the conversation went idle."""
         frame_samples = 320  # 20 ms at 16 kHz
@@ -36,6 +36,8 @@ class DeepgramSpeech:
         with sd.InputStream(samplerate=sample_rate, channels=1, dtype="int16",
                             blocksize=frame_samples) as stream:
             for _ in range(max_frames):
+                if stop_event is not None and stop_event.is_set():
+                    return None
                 data, overflowed = stream.read(frame_samples)
                 frame = np.asarray(data, dtype=np.int16).reshape(-1)
                 rms = float(np.sqrt(np.mean(frame.astype(np.float32) ** 2)))
