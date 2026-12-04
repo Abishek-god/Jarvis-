@@ -72,7 +72,7 @@ def authorize_tool(
     visible = {}
     for key in ("x", "y", "button", "clicks", "title", "name", "url",
                 "window_title", "control_name", "label", "key", "amount",
-                "relative_path", "task", "text", "value"):
+                "relative_path", "task", "text", "value", "index"):
         value = arguments.get(key)
         if isinstance(value, str):
             if key == "url":
