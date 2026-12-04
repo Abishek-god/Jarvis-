@@ -84,7 +84,9 @@ def _execute(name: str, args: dict[str, Any], approval_callback: ApprovalCallbac
         from jarvis import browser
         actions = {"browser_navigate": browser.navigate, "browser_inspect": browser.inspect_page,
                    "browser_click_text": browser.click_text, "browser_fill_field": browser.fill_field,
-                   "browser_close": browser.close_browser}
+                   "browser_close": browser.close_browser, "browser_list_tabs": browser.list_tabs,
+                   "browser_new_tab": browser.new_tab, "browser_select_tab": browser.select_tab,
+                   "browser_close_tab": browser.close_tab}
         return actions[name](**args)
     if name.startswith("workspace_"):
         from jarvis import filesystem
