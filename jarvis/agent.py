@@ -155,6 +155,7 @@ def run_computer_agent(
         conversation.append(message.model_dump(exclude_none=True))
         screenshots = []
         for call in message.tool_calls:
+            args = {}
             try:
                 args = json.loads(call.function.arguments or "{}")
                 if not isinstance(args, dict):
