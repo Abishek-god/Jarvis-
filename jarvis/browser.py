@@ -95,9 +95,13 @@ def close_tab(index: int | None = None) -> dict[str, Any]:
         _pages = [_context.new_page()]
         _active = 0
     else:
-        _active = min(_active, len(_pages) - 1)
-        if target < _active:
-            _active -= 1
+        previous_active = _active
+        if target < previous_active:
+            _active = previous_active - 1
+        elif target == previous_active:
+            _active = min(target, len(_pages) - 1)
+        else:
+            _active = previous_active
     return {"status": "closed", "active_index": _active, "tab_count": len(_pages)}
 
 def click_text(label: str) -> dict[str, str]:
