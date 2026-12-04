@@ -13,7 +13,7 @@ from typing import Any
 ApprovalCallback = Callable[[str], bool]
 
 _BLOCKED = re.compile(
-    r"\\b(password|passcode|one[- ]time code|otp|verification code|"
+    r"\b(password|passcode|one[- ]time code|otp|verification code|"
     r"credit.?card|cvv|bank account|api.?key|access token|secret|"
     r"delete|remove|purchase|buy now|checkout|pay|transfer|submit|"
     r"send message|post message|publish|shutdown|restart|security settings)\\b",
