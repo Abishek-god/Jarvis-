@@ -59,7 +59,8 @@ TOOLS = [
  _tool("create_task_plan","Create a 1–12 step plan for a multi-step task.",{"goal":{"type":"string"},"steps":{"type":"array","items":{"type":"string"},"minItems":1,"maxItems":12}},["goal","steps"]),
  _tool("update_task_step","Record a step result. A completed step requires explicit independent verification evidence.",{"task_id":{"type":"string"},"step_number":{"type":"integer","minimum":1},"status":{"type":"string","enum":["completed","blocked","failed"]},"result":{"type":"string"},"verified":{"type":"boolean"},"verification":{"type":"string"}},["task_id","step_number","status"]),
  _tool("get_activity_log","Read recent privacy-filtered local tool activity events.",{"limit":{"type":"integer","minimum":1,"maximum":100}},[]),
- _tool("get_task_plan","Read the current task plan and progress.",{"task_id":{"type":"string"}},["task_id"]),
+ _tool("get_task_plan","Read a persistent task plan by ID.",{"task_id":{"type":"string"}},["task_id"]),
+ _tool("list_task_plans","List recent persistent task plans.",{"limit":{"type":"integer","minimum":1,"maximum":50}},[]),
 ]
 
 def _execute(name: str, args: dict[str, Any], approval_callback: ApprovalCallback | None = None):
@@ -105,21 +106,12 @@ def _execute(name: str, args: dict[str, Any], approval_callback: ApprovalCallbac
     if name == "get_task_plan":
         from jarvis.planner import get_plan
         return get_plan(**args)
+    if name == "list_task_plans":
+        from jarvis.planner import recent_plans
+        return {"plans": recent_plans(args.get("limit", 20))}
     if name == "get_activity_log":
         from jarvis.activity import recent
         return {"events": recent(args.get("limit", 30))}
-    if name == "browser_list_tabs":
-        from jarvis.browser import list_tabs
-        return list_tabs()
-    if name == "browser_new_tab":
-        from jarvis.browser import new_tab
-        return new_tab(**args)
-    if name == "browser_select_tab":
-        from jarvis.browser import select_tab
-        return select_tab(**args)
-    if name == "browser_close_tab":
-        from jarvis.browser import close_tab
-        return close_tab(**args)
     raise ValueError("Unknown JARVIS tool.")
 
 def _audit_summary(result: Any) -> str:
