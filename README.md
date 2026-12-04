@@ -127,3 +127,17 @@ This is a security boundary, not a claim that a confirmation UI is already prese
 ## Validation status
 
 The implementation has been committed to the feature branch. It has not been executed on the user's Windows PC. Real microphone and speaker behavior, openWakeWord model availability, simultaneous input/output support, and API credentials require device testing. Barge-in relies on hearing the local wake phrase while TTS is playing; speaker echo and microphone hardware can affect detection.
+
+
+## Native action approval dialog
+
+The desktop host now supplies the agent's approval callback. When a tool requests a
+state-changing action, JARVIS displays a native Qt confirmation dialog on the GUI thread,
+including the tool name and a bounded preview of its target parameters. The default choice
+is **No**. Closing the dialog, a dialog error, or a 180-second timeout denies the action.
+URL query strings and fragments are omitted from the approval preview. Voice and typed
+requests use the same approval path.
+
+This dialog is a user-consent checkpoint, not a guarantee that every website or desktop
+application is safe. The policy still blocks recognized sensitive/consequential actions,
+and users should review each prompt before approving it.
