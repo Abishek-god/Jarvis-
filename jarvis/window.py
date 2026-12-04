@@ -16,14 +16,55 @@ from jarvis.wakeword import WakeWordWorker
 SYSTEM_PROMPT = ("You are JARVIS AI, a concise and helpful Windows desktop assistant. "
                  "Never claim a computer action happened unless a verified tool performed it.")
 
+
+class ApprovalBridge(QObject):
+    """Ask for action approval on the GUI thread, even when the agent runs in a worker."""
+    request = Signal(str, object)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.request.connect(self._show_dialog)
+
+    def approve(self, details: str) -> bool:
+        completed = threading.Event()
+        result = {"approved": False}
+        self.request.emit(details, (completed, result))
+        # A missing/stalled UI must never leave the agent authorized.
+        if not completed.wait(180):
+            return False
+        return result["approved"]
+
+    @Slot(str, object)
+    def _show_dialog(self, details, response):
+        completed, result = response
+        try:
+            dialog = QMessageBox()
+            dialog.setIcon(QMessageBox.Icon.Warning)
+            dialog.setWindowTitle("JARVIS — Action approval")
+            dialog.setText("JARVIS is requesting permission to perform this action.")
+            dialog.setInformativeText(details)
+            dialog.setStandardButtons(
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            )
+            dialog.setDefaultButton(QMessageBox.StandardButton.No)
+            dialog.setEscapeButton(QMessageBox.StandardButton.No)
+            result["approved"] = dialog.exec() == QMessageBox.StandardButton.Yes
+        except Exception:
+            result["approved"] = False
+        finally:
+            completed.set()
+
+
 class ReplyWorker(QObject):
     finished = Signal(str)
     failed = Signal(str)
-    def __init__(self, client, messages):
-        super().__init__(); self.client, self.messages = client, messages
+    def __init__(self, client, messages, approval_callback=None):
+        super().__init__()
+        self.client, self.messages = client, messages
+        self.approval_callback = approval_callback
     @Slot()
     def run(self):
-        try: self.finished.emit(self.client.reply(self.messages))
+        try: self.finished.emit(self.client.reply(self.messages, approval_callback=self.approval_callback))
         except Exception as exc: self.failed.emit(f"LLM request failed: {exc}")
 
 class VoiceSessionWorker(QObject):
@@ -31,10 +72,11 @@ class VoiceSessionWorker(QObject):
     status = Signal(str)
     failed = Signal(str)
     finished = Signal()
-    def __init__(self, settings, client, memory, initial_messages):
+    def __init__(self, settings, client, memory, initial_messages, approval_callback=None):
         super().__init__()
         self.settings, self.client, self.memory = settings, client, memory
         self.messages = initial_messages
+        self.approval_callback = approval_callback
         self.stop_event = threading.Event()
         self.interrupt_event = threading.Event()
     def stop(self):
@@ -54,7 +96,7 @@ class VoiceSessionWorker(QObject):
                 self.memory.add("user", transcript)
                 self.messages.append({"role":"user","content":transcript})
                 self.status.emit("Thinking")
-                answer = self.client.reply(self.messages)
+                answer = self.client.reply(self.messages, approval_callback=self.approval_callback)
                 self.memory.add("assistant", answer)
                 self.messages.append({"role":"assistant","content":answer})
                 self.turn.emit(transcript, answer)
@@ -75,6 +117,7 @@ class JarvisWindow(QMainWindow):
         super().__init__()
         self.settings, self.startup = settings, startup or WindowsStartup(settings.app_name)
         self.client = None
+        self.approvals = ApprovalBridge(self)
         self.memory = ConversationMemory()
         self.messages = [{"role":"system","content":SYSTEM_PROMPT}] + self.memory.recent(24)
         self._wake_stop = threading.Event()
@@ -178,7 +221,10 @@ class JarvisWindow(QMainWindow):
             self._on_error("Add LLM_BASE_URL, LLM_API_KEY, LLM_MODEL and DEEPGRAM_API_KEY to .env for voice conversations.")
             self._start_wake_listener(); return
         self._set_status("Voice conversation active"); self.orb.setText("◌")
-        worker=VoiceSessionWorker(self.settings,self.client,self.memory,self.messages.copy())
+        worker=VoiceSessionWorker(
+            self.settings, self.client, self.memory, self.messages.copy(),
+            approval_callback=self.approvals.approve,
+        )
         self._start_worker(worker,voice=True)
 
     def _start_worker(self,worker,voice=False):
@@ -221,7 +267,9 @@ class JarvisWindow(QMainWindow):
         self.input.clear(); self.messages.append({"role":"user","content":text}); self.memory.add("user",text)
         self.chat.append(f"<p style='color:#8DCBFF'><b>YOU</b><br>{self._escape(text)}</p>")
         self.send_button.setEnabled(False); self._wake_stop.set(); self._set_status("Thinking")
-        self._start_worker(ReplyWorker(self.client,self.messages.copy()))
+        self._start_worker(ReplyWorker(
+            self.client, self.messages.copy(), approval_callback=self.approvals.approve
+        ))
 
     @staticmethod
     def _escape(value):
