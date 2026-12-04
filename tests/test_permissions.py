@@ -44,6 +44,15 @@ class PermissionGateTests(unittest.TestCase):
         self.assertIn("https://example.com/path", seen[0])
         self.assertNotIn("private", seen[0])
 
+    def test_browser_tab_changes_require_approval(self):
+        with self.assertRaisesRegex(PermissionError, "failed closed"):
+            authorize_tool("browser_select_tab", {"index": 1})
+        seen = []
+        authorize_tool("browser_select_tab", {"index": 1},
+                       lambda details: seen.append(details) or True)
+        self.assertIn("index", seen[0])
+        self.assertIn("1", seen[0])
+
     def test_approval_callback_failure_denies_action(self):
         def broken(_description):
             raise RuntimeError("dialog unavailable")
