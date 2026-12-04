@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 def run_task(task: str) -> dict:
-    root = Path.cwd()
+    root = Path(__file__).resolve().parents[1]
     commands = {
         "workspace_info": [sys.executable, "--version"],
         "python_version": [sys.executable, "--version"],
