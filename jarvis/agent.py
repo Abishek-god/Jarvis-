@@ -47,13 +47,18 @@ TOOLS = [
  _tool("browser_click_text","Click one unique ordinary text element; sensitive action labels are blocked.",{"label":{"type":"string"}},["label"]),
  _tool("browser_fill_field","Fill one uniquely labelled non-secret form field. Does not submit.",{"label":{"type":"string"},"value":{"type":"string"}},["label","value"]),
  _tool("browser_close","Close JARVIS's browser session.",{}),
+ _tool("browser_list_tabs","List open JARVIS browser tabs and the active tab.",{}),
+ _tool("browser_new_tab","Open a new browser tab at an HTTP(S) URL or blank page.",{"url":{"type":"string"}},[]),
+ _tool("browser_select_tab","Select an open browser tab by its zero-based index.",{"index":{"type":"integer","minimum":0}},["index"]),
+ _tool("browser_close_tab","Close one browser tab by index, or the active tab when omitted.",{"index":{"type":"integer","minimum":0}},[]),
  _tool("workspace_list","List files in the JARVIS workspace.",{"relative_path":{"type":"string"}},[]),
  _tool("workspace_read","Read an approved text/code file in the workspace.",{"relative_path":{"type":"string"}},["relative_path"]),
  _tool("workspace_write","Create or edit an approved text/code file in the workspace.",{"relative_path":{"type":"string"},"content":{"type":"string"}},["relative_path","content"]),
  _tool("workspace_mkdir","Create a directory inside the workspace.",{"relative_path":{"type":"string"}},["relative_path"]),
  _tool("run_diagnostic_task","Run a fixed safe task: workspace_info, python_version, git_status, run_tests, compile_project. No command strings.",{"task":{"type":"string","enum":["workspace_info","python_version","git_status","run_tests","compile_project"]}},["task"]),
  _tool("create_task_plan","Create a 1–12 step plan for a multi-step task.",{"goal":{"type":"string"},"steps":{"type":"array","items":{"type":"string"},"minItems":1,"maxItems":12}},["goal","steps"]),
- _tool("update_task_step","Record a step result as completed, blocked, or failed.",{"task_id":{"type":"string"},"step_number":{"type":"integer","minimum":1},"status":{"type":"string","enum":["completed","blocked","failed"]},"result":{"type":"string"}},["task_id","step_number","status"]),
+ _tool("update_task_step","Record a step result. A completed step requires explicit independent verification evidence.",{"task_id":{"type":"string"},"step_number":{"type":"integer","minimum":1},"status":{"type":"string","enum":["completed","blocked","failed"]},"result":{"type":"string"},"verified":{"type":"boolean"},"verification":{"type":"string"}},["task_id","step_number","status"]),
+ _tool("get_activity_log","Read recent privacy-filtered local tool activity events.",{"limit":{"type":"integer","minimum":1,"maximum":100}},[]),
  _tool("get_task_plan","Read the current task plan and progress.",{"task_id":{"type":"string"}},["task_id"]),
 ]
 
@@ -98,6 +103,21 @@ def _execute(name: str, args: dict[str, Any], approval_callback: ApprovalCallbac
     if name == "get_task_plan":
         from jarvis.planner import get_plan
         return get_plan(**args)
+    if name == "get_activity_log":
+        from jarvis.activity import recent
+        return {"events": recent(args.get("limit", 30))}
+    if name == "browser_list_tabs":
+        from jarvis.browser import list_tabs
+        return list_tabs()
+    if name == "browser_new_tab":
+        from jarvis.browser import new_tab
+        return new_tab(**args)
+    if name == "browser_select_tab":
+        from jarvis.browser import select_tab
+        return select_tab(**args)
+    if name == "browser_close_tab":
+        from jarvis.browser import close_tab
+        return close_tab(**args)
     raise ValueError("Unknown JARVIS tool.")
 
 def run_computer_agent(
@@ -126,10 +146,18 @@ def run_computer_agent(
                     raise ValueError("Tool arguments must be a JSON object.")
                 result = _execute(call.function.name, args, approval_callback)
                 image_url = result.pop("image_url", None) if isinstance(result, dict) else None
+                from jarvis.activity import record
+                record(call.function.name, args, "success", _audit_summary(result))
                 conversation.append({"role":"tool","tool_call_id":call.id,
                                      "content":json.dumps(result,ensure_ascii=False,default=str)})
                 if image_url: screenshots.append(image_url)
             except Exception as exc:
+                try:
+                    from jarvis.activity import record
+                    record(call.function.name, args if isinstance(args, dict) else {},
+                           "denied_or_failed", type(exc).__name__)
+                except Exception:
+                    pass
                 conversation.append({"role":"tool","tool_call_id":call.id,
                                      "content":json.dumps({"error":str(exc)},ensure_ascii=False)})
         if screenshots:
