@@ -28,7 +28,8 @@ class WorkspaceFileTests(unittest.TestCase):
 class PlannerTests(unittest.TestCase):
     def test_plan_progress(self):
         plan = planner.create_plan("Test task", ["Inspect", "Verify"])
-        updated = planner.update_step(plan["task_id"], 1, "completed", "Inspection passed")
+        updated = planner.update_step(plan["task_id"], 1, "completed", "Inspection passed",
+                                       verified=True, verification="Read-back inspection matched expected state")
         self.assertEqual(updated["steps"][0]["status"], "completed")
         self.assertEqual(updated["status"], "in_progress")
         finished = planner.update_step(plan["task_id"], 2, "completed", "Verified")
