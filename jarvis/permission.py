@@ -86,8 +86,8 @@ def authorize_tool(
         visible["content_preview"] = content[:180] + ("…" if len(content) > 180 else "")
         visible["content_length"] = len(content)
     approval_details = (
-        f"{description}\\nTool: {name}\\n"
-        f"Requested details: {visible if visible else 'No additional parameters'}\\n\\n"
+        f"{description}\nTool: {name}\n"
+        f"Requested details: {visible if visible else 'No additional parameters'}\n\n"
         "Approve only if you recognize and intend this exact action."
     )
 
