@@ -35,6 +35,9 @@ _CONFIRMATION_REQUIRED = {
     "open_website": "Open a website in the default browser",
     "browser_navigate": "Navigate the JARVIS browser",
     "browser_close": "Close the JARVIS browser session",
+    "browser_new_tab": "Open a new JARVIS browser tab",
+    "browser_select_tab": "Switch the active JARVIS browser tab",
+    "browser_close_tab": "Close a JARVIS browser tab",
     "run_diagnostic_task": "Run a local diagnostic or project command",
 }
 
