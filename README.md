@@ -36,7 +36,9 @@ Recent turns are restored on startup and supplied as conversation context to the
 - Browser: Playwright-managed browser navigation, page inspection, ordinary text clicks, and labelled non-secret field filling (no form submission)
 - Files: workspace-scoped text/code read, create, edit, list, and directory creation; no delete operation
 - Terminal: finite allowlist of diagnostics, Git status, compile, and project-test tasks; no free-form command execution
-- Planning: in-session task plans with per-step completed/blocked/failed status and verification prompts
+- Planning: persistent SQLite task plans; completion requires recorded verification evidence
+- Activity audit: local privacy-filtered tool event log with a native system-tray viewer
+- Browser: bounded multi-tab context (maximum 8 tabs), tab listing, selection, and closure
 
 ## Requirements
 
@@ -72,7 +74,7 @@ Keep credentials in your local .env file or Windows Credential Manager. Never co
 
 JARVIS can inspect the desktop using screenshots and (on Windows) semantic UI Automation, list/focus windows, click visible controls, type ordinary text, use restricted shortcuts, scroll, and launch approved apps. Its Playwright browser can navigate HTTP(S) pages, inspect page text/links, click ordinary text, and fill labelled non-secret fields without submitting forms. Workspace file tools list/read/create/edit approved text/code files and create folders under the JARVIS workspace. A finite terminal allowlist supports Python version, Git status, project compilation, and unit tests; it does not accept shell command strings. Multi-step work can be tracked with a task plan and step-status ledger. The agent is bounded to ten tool rounds by default. The cloud model receives the user's request and desktop screenshots when needed; mouse/keyboard execution happens locally through PyAutoGUI. Screenshot coordinates are translated to the actual Windows display resolution, including when the image is resized. The configured model/provider must support OpenAI-compatible tool calling and image inputs for visual desktop operation. The current typing method supports ASCII text; Unicode/Tamil keyboard input needs a dedicated paste implementation.
 
-The terminal interface is intentionally not a general shell: it exposes only fixed diagnostics/test tasks. File access is confined to the configured JARVIS workspace (default: Documents/JARVIS Workspace), limits files to approved text/code extensions and 1 MB, and exposes no delete operation. Browser automation does not submit forms or handle credentials/payment fields. UI Automation is optional and Windows-only; Playwright requires a browser installation (run `playwright install chromium` once). Keep the desktop visible and supervise JARVIS. The planner ledger is in memory and resets when JARVIS exits.
+The terminal interface is intentionally not a general shell: it exposes only fixed diagnostics/test tasks. File access is confined to the configured JARVIS workspace (default: Documents/JARVIS Workspace), limits files to approved text/code extensions and 1 MB, and exposes no delete operation. Browser automation does not submit forms or handle credentials/payment fields. UI Automation is optional and Windows-only; Playwright requires a browser installation (run `playwright install chromium` once). Keep the desktop visible and supervise JARVIS. Task plans and the privacy-filtered activity log persist locally in `%LOCALAPPDATA%\\JARVIS AI\\activity.sqlite3`. The audit log omits typed text, field values, file contents, and URL query strings. Browser tabs share one JARVIS-managed context and are limited to eight; they are not a persistent authenticated browser profile.
 
 ## Action authorization and approval integration
 
@@ -141,3 +143,10 @@ requests use the same approval path.
 This dialog is a user-consent checkpoint, not a guarantee that every website or desktop
 application is safe. The policy still blocks recognized sensitive/consequential actions,
 and users should review each prompt before approving it.
+
+
+## Persistent workflows, browser tabs, and activity audit
+
+Task plans are stored in the local SQLite database and survive application restarts. A step cannot be marked completed unless the agent supplies explicit verification evidence; tool execution alone is not proof of success. The browser supports up to eight tabs in one managed Playwright context, with list, open, select, and close operations. Tab changes require the native approval dialog.
+
+The system tray's **View recent activity log** item displays recent computer-use events. The log records tool name, outcome, a restricted target summary, and timestamp. It deliberately excludes typed text, form values, file contents, and URL query strings. The log is local to this Windows user profile. Browser context is session-scoped and is not a persistent login/session store.
