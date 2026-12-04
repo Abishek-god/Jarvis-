@@ -48,7 +48,7 @@ def authorize_tool(
         raise PermissionError("Tool arguments must be an object.")
 
     # Never allow known sensitive intents through a generic confirmation dialog.
-    for key in ("label", "control_name", "text", "value", "url", "name", "task"):
+    for key in ("label", "control_name", "text", "value", "content", "url", "name", "task"):
         value = arguments.get(key)
         if isinstance(value, str) and _BLOCKED.search(value):
             raise PermissionError(
