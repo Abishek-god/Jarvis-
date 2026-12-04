@@ -32,7 +32,11 @@ class PlannerTests(unittest.TestCase):
                                        verified=True, verification="Read-back inspection matched expected state")
         self.assertEqual(updated["steps"][0]["status"], "completed")
         self.assertEqual(updated["status"], "in_progress")
-        finished = planner.update_step(plan["task_id"], 2, "completed", "Verified")
+        finished = planner.update_step(
+            plan["task_id"], 2, "completed", "Verification passed",
+            verified=True,
+            verification="Observed the expected final task state"
+        )
         self.assertEqual(finished["status"], "completed")
 
 class TerminalAllowlistTests(unittest.TestCase):
