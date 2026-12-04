@@ -22,7 +22,10 @@ class LLMClient:
             max_retries=1,
         )
 
-    def reply(self, messages: list[dict[str, str]]) -> str:
-        """Answer normally or use bounded desktop tools when the task needs them."""
+    def reply(self, messages: list[dict[str, str]], approval_callback=None) -> str:
+        """Answer normally or use bounded desktop tools with GUI-mediated approvals."""
         from jarvis.agent import run_computer_agent
-        return run_computer_agent(self.client, self.model, messages, max_steps=8)
+        return run_computer_agent(
+            self.client, self.model, messages, max_steps=8,
+            approval_callback=approval_callback,
+        )

@@ -34,6 +34,7 @@ _CONFIRMATION_REQUIRED = {
     "open_application": "Launch a desktop application",
     "open_website": "Open a website in the default browser",
     "browser_navigate": "Navigate the JARVIS browser",
+    "browser_close": "Close the JARVIS browser session",
     "run_diagnostic_task": "Run a local diagnostic or project command",
 }
 
@@ -47,7 +48,7 @@ def authorize_tool(
         raise PermissionError("Tool arguments must be an object.")
 
     # Never allow known sensitive intents through a generic confirmation dialog.
-    for key in ("label", "control_name", "text", "value", "url", "name", "task"):
+    for key in ("label", "control_name", "text", "value", "content", "url", "name", "task"):
         value = arguments.get(key)
         if isinstance(value, str) and _BLOCKED.search(value):
             raise PermissionError(
@@ -64,8 +65,34 @@ def authorize_tool(
             "an approval dialog, so JARVIS failed closed."
         )
 
+    # Show the user the target/action details without exposing URL query strings.
+    visible = {}
+    for key in ("x", "y", "button", "clicks", "title", "name", "url",
+                "window_title", "control_name", "label", "key", "amount",
+                "relative_path", "task", "text", "value"):
+        value = arguments.get(key)
+        if isinstance(value, str):
+            if key == "url":
+                from urllib.parse import urlsplit, urlunsplit
+                parts = urlsplit(value)
+                value = urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+            if len(value) > 180:
+                value = value[:180] + "…"
+            visible[key] = value
+        elif isinstance(value, (int, float, bool)):
+            visible[key] = value
+    if isinstance(arguments.get("content"), str):
+        content = arguments["content"]
+        visible["content_preview"] = content[:180] + ("…" if len(content) > 180 else "")
+        visible["content_length"] = len(content)
+    approval_details = (
+        f"{description}\nTool: {name}\n"
+        f"Requested details: {visible if visible else 'No additional parameters'}\n\n"
+        "Approve only if you recognize and intend this exact action."
+    )
+
     try:
-        approved = approval_callback(description)
+        approved = approval_callback(approval_details)
     except Exception as exc:
         raise PermissionError("Approval could not be verified; action denied.") from exc
 

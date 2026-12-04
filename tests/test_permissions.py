@@ -25,6 +25,25 @@ class PermissionGateTests(unittest.TestCase):
             authorize_tool("browser_click_text", {"label": "Submit payment"},
                            lambda _description: True)
 
+    def test_sensitive_content_is_blocked_before_dialog(self):
+        with self.assertRaisesRegex(PermissionError, "safety policy"):
+            authorize_tool(
+                "workspace_write",
+                {"relative_path": "notes.txt", "content": "store my access token"},
+                lambda _details: True,
+            )
+
+    def test_approval_prompt_contains_action_target_and_hides_url_query(self):
+        seen = []
+        authorize_tool(
+            "browser_navigate",
+            {"url": "https://example.com/path?access_token=private"},
+            lambda details: seen.append(details) or True,
+        )
+        self.assertIn("browser_navigate", seen[0])
+        self.assertIn("https://example.com/path", seen[0])
+        self.assertNotIn("private", seen[0])
+
     def test_approval_callback_failure_denies_action(self):
         def broken(_description):
             raise RuntimeError("dialog unavailable")
