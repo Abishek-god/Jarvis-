@@ -120,6 +120,19 @@ def _execute(name: str, args: dict[str, Any], approval_callback: ApprovalCallbac
         return close_tab(**args)
     raise ValueError("Unknown JARVIS tool.")
 
+def _audit_summary(result: Any) -> str:
+    """Keep the audit trail useful without persisting page text or user content."""
+    if not isinstance(result, dict):
+        return type(result).__name__
+    fields = ("status", "verified", "url", "title", "path", "bytes", "index", "tab_count")
+    safe = {key: result[key] for key in fields if key in result and isinstance(result[key], (str, int, float, bool))}
+    if isinstance(safe.get("url"), str):
+        from urllib.parse import urlsplit
+        parsed = urlsplit(safe["url"])
+        safe["url"] = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+    return json.dumps(safe, ensure_ascii=True)[:500]
+
+
 def run_computer_agent(
     client, model: str, messages: list[dict[str, Any]], max_steps: int = 10,
     approval_callback: ApprovalCallback | None = None,
