@@ -1,6 +1,6 @@
 # JARVIS AI
 
-A Windows-native desktop assistant with local "Hey Jarvis" wake-word detection, automatic Windows startup, background tray operation, continuous voice turns, local barge-in interruption, and SQLite conversation history.
+A Windows-native desktop assistant with local "Hey Jarvis" wake-word detection, automatic Windows startup, background tray operation, continuous voice turns, local barge-in interruption, SQLite conversation history, and a vision-guided computer-use agent.
 
 ## Always-on and voice behavior
 
@@ -32,7 +32,11 @@ Recent turns are restored on startup and supplied as conversation context to the
 - LLM: OpenAI-compatible cloud API (OmniRoute supported)
 - Persistent history: SQLite on the local PC
 - Startup: per-user Windows Run registry entry
-- Automation: explicit allowlisted tools with user approval
+- Computer use: screenshot-guided controls plus optional semantic Windows UI Automation
+- Browser: Playwright-managed browser navigation, page inspection, ordinary text clicks, and labelled non-secret field filling (no form submission)
+- Files: workspace-scoped text/code read, create, edit, list, and directory creation; no delete operation
+- Terminal: finite allowlist of diagnostics, Git status, compile, and project-test tasks; no free-form command execution
+- Planning: in-session task plans with per-step completed/blocked/failed status and verification prompts
 
 ## Requirements
 
@@ -64,13 +68,19 @@ The first launch enables Start with Windows by default. Change this from the JAR
 
 Keep credentials in your local .env file or Windows Credential Manager. Never commit .env.
 
+## Windows computer-use agent
+
+JARVIS can inspect the desktop using screenshots and (on Windows) semantic UI Automation, list/focus windows, click visible controls, type ordinary text, use restricted shortcuts, scroll, and launch approved apps. Its Playwright browser can navigate HTTP(S) pages, inspect page text/links, click ordinary text, and fill labelled non-secret fields without submitting forms. Workspace file tools list/read/create/edit approved text/code files and create folders under the JARVIS workspace. A finite terminal allowlist supports Python version, Git status, project compilation, and unit tests; it does not accept shell command strings. Multi-step work can be tracked with a task plan and step-status ledger. The agent is bounded to ten tool rounds by default. The cloud model receives the user's request and desktop screenshots when needed; mouse/keyboard execution happens locally through PyAutoGUI. Screenshot coordinates are translated to the actual Windows display resolution, including when the image is resized. The configured model/provider must support OpenAI-compatible tool calling and image inputs for visual desktop operation. The current typing method supports ASCII text; Unicode/Tamil keyboard input needs a dedicated paste implementation.
+
+The terminal interface is intentionally not a general shell: it exposes only fixed diagnostics/test tasks. File access is confined to the configured JARVIS workspace (default: Documents/JARVIS Workspace), limits files to approved text/code extensions and 1 MB, and exposes no delete operation. Browser automation does not submit forms or handle credentials/payment fields. UI Automation is optional and Windows-only; Playwright requires a browser installation (run `playwright install chromium` once). Keep the desktop visible and supervise JARVIS. The planner ledger is in memory and resets when JARVIS exits.
+
 ## Privacy and safety
 
 - Wake-word and barge-in detection are local; those microphone streams are not sent to cloud services.
 - After activation, each detected speech turn is sent to Deepgram for transcription; the transcript is sent to the configured LLM.
 - Local SQLite stores conversation text on this PC. Clear it from the tray menu at any time.
 - The tray menu can pause/resume wake-word listening, disable Windows startup, or exit JARVIS.
-- JARVIS must not execute arbitrary model-generated shell commands. Desktop actions remain narrow, allowlisted tools. Destructive or externally visible actions require explicit confirmation.
+- JARVIS does not execute arbitrary model-generated shell commands. Desktop interaction uses a small set of validated local UI tools. The agent is instructed to request confirmation before destructive or externally visible actions; supervise the desktop while it runs.
 
 ## Development status
 
@@ -84,6 +94,17 @@ Keep credentials in your local .env file or Windows Credential Manager. Never co
 - [x] SQLite conversation history restored on app startup
 - [x] Tray action to clear local conversation history
 - [x] Unit tests for SQLite memory
+- [x] Screenshot-guided computer-use tool loop
+- [x] Bounded mouse, keyboard, window, scroll, app-launch, and website tools
+- [x] Workspace-scoped text/code file tools with path traversal protection and no delete API
+- [x] Finite allowlisted terminal diagnostics, compile, Git status, and test tasks
+- [x] Playwright browser navigation, page inspection, safe text click, and non-secret field fill
+- [x] Optional Windows UI Automation control inspection and constrained activation
+- [x] In-session task planning and step-status tracking
+- [x] Tool-level guards for sensitive browser labels and credential fields
+- [x] Unit tests for screenshot-to-display coordinate mapping and tool-call message ordering
+- [ ] Runtime validation of Playwright browser installation and provider tool-calling/vision support
+- [ ] Runtime validation of Windows UI Automation on a real Windows desktop
 - [ ] Runtime validation on Windows with real microphone, speakers, wake model, and provider credentials
 - [ ] More robust acoustic echo cancellation and configurable microphone sensitivity
 

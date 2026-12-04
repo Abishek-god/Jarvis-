@@ -2,9 +2,13 @@ name: JARVIS checks
 
 on:
   push:
-    branches: [main, feature/always-on-local-wake-word]
+    branches:
+      - main
+      - "feature/**"
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - "feature/**"
 
 jobs:
   python-checks:
@@ -14,7 +18,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install desktop-agent test dependencies
+        run: python -m pip install pyautogui pygetwindow Pillow playwright pywinauto
       - name: Compile Python modules
         run: python -m compileall -q main.py jarvis tests
-      - name: Test local conversation memory
+      - name: Test local memory and computer-agent logic
         run: python -m unittest discover -s tests -v
