@@ -50,7 +50,8 @@ def update_step(task_id: str, step_number: int, status: str, result: str = "",
         steps[step_number - 1].update(status=status, result=str(result)[:1000],
                                       verified=bool(verified), verification=str(verification)[:1000] if verified else None)
         overall = "blocked" if any(s["status"] == "blocked" for s in steps) else (
-            "completed" if all(s["status"] == "completed" and s["verified"] for s in steps) else "in_progress")
+            "failed" if any(s["status"] == "failed" for s in steps) else (
+                "completed" if all(s["status"] == "completed" and s["verified"] for s in steps) else "in_progress"))
         db.execute("UPDATE task_plans SET steps_json=?,status=? WHERE task_id=?",
                    (json.dumps(steps), overall, task_id))
     return get_plan(task_id)
