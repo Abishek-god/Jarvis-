@@ -32,8 +32,11 @@ Recent turns are restored on startup and supplied as conversation context to the
 - LLM: OpenAI-compatible cloud API (OmniRoute supported)
 - Persistent history: SQLite on the local PC
 - Startup: per-user Windows Run registry entry
-- Computer use: screenshot-guided mouse, keyboard, window focus, scrolling, approved app launch, and validated website opening
-- Automation: bounded UI tools; no arbitrary shell or model-generated terminal commands
+- Computer use: screenshot-guided controls plus optional semantic Windows UI Automation
+- Browser: Playwright-managed browser navigation, page inspection, ordinary text clicks, and labelled non-secret field filling (no form submission)
+- Files: workspace-scoped text/code read, create, edit, list, and directory creation; no delete operation
+- Terminal: finite allowlist of diagnostics, Git status, compile, and project-test tasks; no free-form command execution
+- Planning: in-session task plans with per-step completed/blocked/failed status and verification prompts
 
 ## Requirements
 
@@ -67,9 +70,9 @@ Keep credentials in your local .env file or Windows Credential Manager. Never co
 
 ## Windows computer-use agent
 
-JARVIS can inspect the desktop using screenshots, list and focus visible windows, click visible controls, type ordinary text, use a restricted set of keyboard shortcuts, scroll, launch Notepad/Calculator/Paint/VS Code, and open validated HTTP(S) URLs. It uses an observe → act → verify loop and is limited to eight tool rounds per request. The cloud model receives the user's request and desktop screenshots when needed; mouse/keyboard execution happens locally through PyAutoGUI. Screenshot coordinates are translated to the actual Windows display resolution, including when the image is resized. The configured model/provider must support OpenAI-compatible tool calling and image inputs for visual desktop operation. The current typing method supports ASCII text; Unicode/Tamil keyboard input needs a dedicated paste implementation.
+JARVIS can inspect the desktop using screenshots and (on Windows) semantic UI Automation, list/focus windows, click visible controls, type ordinary text, use restricted shortcuts, scroll, and launch approved apps. Its Playwright browser can navigate HTTP(S) pages, inspect page text/links, click ordinary text, and fill labelled non-secret fields without submitting forms. Workspace file tools list/read/create/edit approved text/code files and create folders under the JARVIS workspace. A finite terminal allowlist supports Python version, Git status, project compilation, and unit tests; it does not accept shell command strings. Multi-step work can be tracked with a task plan and step-status ledger. The agent is bounded to ten tool rounds by default. The cloud model receives the user's request and desktop screenshots when needed; mouse/keyboard execution happens locally through PyAutoGUI. Screenshot coordinates are translated to the actual Windows display resolution, including when the image is resized. The configured model/provider must support OpenAI-compatible tool calling and image inputs for visual desktop operation. The current typing method supports ASCII text; Unicode/Tamil keyboard input needs a dedicated paste implementation.
 
-The agent has no terminal or arbitrary shell tool. It refuses financial transactions, purchases, official submissions, deletions, security changes, and sending/posting messages. The keyboard tool blocks common destructive shortcuts. Keep the desktop visible and supervise JARVIS while it controls applications.
+The terminal interface is intentionally not a general shell: it exposes only fixed diagnostics/test tasks. File access is confined to the configured JARVIS workspace (default: Documents/JARVIS Workspace), limits files to approved text/code extensions and 1 MB, and exposes no delete operation. Browser automation does not submit forms or handle credentials/payment fields. UI Automation is optional and Windows-only; Playwright requires a browser installation (run `playwright install chromium` once). Keep the desktop visible and supervise JARVIS. The planner ledger is in memory and resets when JARVIS exits.
 
 ## Privacy and safety
 
@@ -93,8 +96,15 @@ The agent has no terminal or arbitrary shell tool. It refuses financial transact
 - [x] Unit tests for SQLite memory
 - [x] Screenshot-guided computer-use tool loop
 - [x] Bounded mouse, keyboard, window, scroll, app-launch, and website tools
+- [x] Workspace-scoped text/code file tools with path traversal protection and no delete API
+- [x] Finite allowlisted terminal diagnostics, compile, Git status, and test tasks
+- [x] Playwright browser navigation, page inspection, safe text click, and non-secret field fill
+- [x] Optional Windows UI Automation control inspection and constrained activation
+- [x] In-session task planning and step-status tracking
+- [x] Tool-level guards for sensitive browser labels and credential fields
 - [x] Unit tests for screenshot-to-display coordinate mapping and tool-call message ordering
-- [ ] Runtime validation of computer-use tool calling and vision support with the configured LLM provider
+- [ ] Runtime validation of Playwright browser installation and provider tool-calling/vision support
+- [ ] Runtime validation of Windows UI Automation on a real Windows desktop
 - [ ] Runtime validation on Windows with real microphone, speakers, wake model, and provider credentials
 - [ ] More robust acoustic echo cancellation and configurable microphone sensitivity
 
