@@ -168,6 +168,7 @@ class JarvisWindow(QMainWindow):
         self.startup_action.setChecked(self.startup.is_enabled()); self.startup_action.toggled.connect(self.startup.set_enabled); menu.addAction(self.startup_action)
         self.pause_action=QAction("Pause wake-word listening",self); self.pause_action.triggered.connect(self.toggle_wake_listener); menu.addAction(self.pause_action)
         clear_action=QAction("Clear local conversation memory…",self); clear_action.triggered.connect(self.clear_memory); menu.addAction(clear_action)
+        activity_action=QAction("View recent activity log",self); activity_action.triggered.connect(self.show_activity_log); menu.addAction(activity_action)
         menu.addSeparator(); quit_action=QAction("Exit JARVIS",self); quit_action.triggered.connect(self.shutdown); menu.addAction(quit_action)
         self.tray.setContextMenu(menu)
         self.tray.activated.connect(lambda reason: self.show_and_raise() if reason==QSystemTrayIcon.ActivationReason.Trigger else None)
@@ -283,6 +284,24 @@ class JarvisWindow(QMainWindow):
     @Slot(str)
     def _on_error(self,error):
         self.chat.append(f"<p style='color:#FF9A9A'><b>ERROR</b><br>{self._escape(error)}</p>"); self._set_status("Connection error")
+
+    @Slot()
+    def show_activity_log(self):
+        try:
+            from jarvis.activity import recent
+            events = recent(40)
+            if not events:
+                body = "No computer-use activity has been recorded yet."
+            else:
+                lines = []
+                for item in events:
+                    target = item["target"]
+                    target_text = ", ".join(f"{k}={v}" for k, v in target.items())
+                    lines.append(f'{item["created_at"]}  |  {item["status"]}  |  {item["tool"]}  |  {target_text}  |  {item["summary"]}')
+                body = "\n".join(lines)
+            QMessageBox.information(self, "JARVIS — Recent activity", body)
+        except Exception as exc:
+            QMessageBox.warning(self, "Activity log unavailable", str(exc))
 
     @Slot()
     def clear_memory(self):
