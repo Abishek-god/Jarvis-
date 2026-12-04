@@ -52,7 +52,7 @@ class ComputerAgentTests(unittest.TestCase):
                 return {"description": "test image", "image_url": "data:image/jpeg;base64,AA=="}
             return {"windows": [{"title": "Notepad"}]}
 
-        with patch("jarvis.agent._execute", side_effect=execute):
+        with patch("jarvis.agent._execute", side_effect=lambda name, args, approval_callback=None: execute(name, args)):
             answer = run_computer_agent(
                 client, "test-model",
                 [{"role": "system", "content": "system"}, {"role": "user", "content": "inspect"}],

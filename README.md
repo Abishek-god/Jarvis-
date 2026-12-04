@@ -74,6 +74,22 @@ JARVIS can inspect the desktop using screenshots and (on Windows) semantic UI Au
 
 The terminal interface is intentionally not a general shell: it exposes only fixed diagnostics/test tasks. File access is confined to the configured JARVIS workspace (default: Documents/JARVIS Workspace), limits files to approved text/code extensions and 1 MB, and exposes no delete operation. Browser automation does not submit forms or handle credentials/payment fields. UI Automation is optional and Windows-only; Playwright requires a browser installation (run `playwright install chromium` once). Keep the desktop visible and supervise JARVIS. The planner ledger is in memory and resets when JARVIS exits.
 
+## Action authorization and approval integration
+
+The computer-use agent now routes every tool call through `jarvis.permission.authorize_tool`.
+Read-only inspection is allowed by default. State-changing actions (desktop clicks and typing,
+browser interactions, workspace writes, app launches, navigation, and diagnostic execution)
+require an explicit approval callback from the desktop host. If no callback is supplied, or if
+the callback errors or returns anything other than literal `True`, the action is denied before
+the subsystem is called. Known sensitive or consequential action labels are blocked even when
+a callback approves the request.
+
+The agent API accepts `approval_callback(description) -> bool`. The callback must display the
+specific action to the user and return an explicit decision; it must not approve based only on
+model intent. The current desktop window does not yet provide this callback, so mutating
+computer-agent tools intentionally fail closed until a native approval dialog is integrated.
+This is a security boundary, not a claim that a confirmation UI is already present.
+
 ## Privacy and safety
 
 - Wake-word and barge-in detection are local; those microphone streams are not sent to cloud services.

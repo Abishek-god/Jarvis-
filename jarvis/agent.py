@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 from jarvis import computer
+from jarvis.permission import ApprovalCallback, authorize_tool
 
 COMPUTER_SYSTEM_RULES = """
 You are JARVIS, a supervised Windows desktop and workspace assistant.
@@ -56,7 +57,8 @@ TOOLS = [
  _tool("get_task_plan","Read the current task plan and progress.",{"task_id":{"type":"string"}},["task_id"]),
 ]
 
-def _execute(name: str, args: dict[str, Any]):
+def _execute(name: str, args: dict[str, Any], approval_callback: ApprovalCallback | None = None):
+    authorize_tool(name, args, approval_callback)
     if name == "desktop_screenshot": return computer.screenshot()
     if name == "list_windows": return computer.list_windows()
     if name == "focus_window": return computer.focus_window(**args)
@@ -98,7 +100,10 @@ def _execute(name: str, args: dict[str, Any]):
         return get_plan(**args)
     raise ValueError("Unknown JARVIS tool.")
 
-def run_computer_agent(client, model: str, messages: list[dict[str, Any]], max_steps: int = 10) -> str:
+def run_computer_agent(
+    client, model: str, messages: list[dict[str, Any]], max_steps: int = 10,
+    approval_callback: ApprovalCallback | None = None,
+) -> str:
     """Run a bounded tool loop; all tool results precede screenshot image messages."""
     if not 1 <= max_steps <= 16:
         raise ValueError("max_steps must be between 1 and 16.")
@@ -119,7 +124,7 @@ def run_computer_agent(client, model: str, messages: list[dict[str, Any]], max_s
                 args = json.loads(call.function.arguments or "{}")
                 if not isinstance(args, dict):
                     raise ValueError("Tool arguments must be a JSON object.")
-                result = _execute(call.function.name, args)
+                result = _execute(call.function.name, args, approval_callback)
                 image_url = result.pop("image_url", None) if isinstance(result, dict) else None
                 conversation.append({"role":"tool","tool_call_id":call.id,
                                      "content":json.dumps(result,ensure_ascii=False,default=str)})
