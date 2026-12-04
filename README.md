@@ -67,9 +67,9 @@ Keep credentials in your local .env file or Windows Credential Manager. Never co
 
 ## Windows computer-use agent
 
-JARVIS can inspect the desktop using screenshots, list and focus visible windows, click visible controls, type ordinary text, use a restricted set of keyboard shortcuts, scroll, launch Notepad/Calculator/Paint/VS Code, and open validated HTTP(S) URLs. It uses an observe → act → verify loop and is limited to eight tool rounds per request. The cloud model receives the user's request and desktop screenshots when needed; mouse/keyboard execution happens locally through PyAutoGUI. The configured model/provider must support OpenAI-compatible tool calling and image inputs for visual desktop operation.
+JARVIS can inspect the desktop using screenshots, list and focus visible windows, click visible controls, type ordinary text, use a restricted set of keyboard shortcuts, scroll, launch Notepad/Calculator/Paint/VS Code, and open validated HTTP(S) URLs. It uses an observe → act → verify loop and is limited to eight tool rounds per request. The cloud model receives the user's request and desktop screenshots when needed; mouse/keyboard execution happens locally through PyAutoGUI. Screenshot coordinates are translated to the actual Windows display resolution, including when the image is resized. The configured model/provider must support OpenAI-compatible tool calling and image inputs for visual desktop operation. The current typing method supports ASCII text; Unicode/Tamil keyboard input needs a dedicated paste implementation.
 
-The agent has no terminal or arbitrary shell tool. It is instructed to ask before purchases, financial transfers, submissions, deletions, security changes, or sending/posting messages. Keep the desktop visible and supervise JARVIS while it controls applications.
+The agent has no terminal or arbitrary shell tool. It refuses financial transactions, purchases, official submissions, deletions, security changes, and sending/posting messages. The keyboard tool blocks common destructive shortcuts. Keep the desktop visible and supervise JARVIS while it controls applications.
 
 ## Privacy and safety
 
@@ -93,6 +93,7 @@ The agent has no terminal or arbitrary shell tool. It is instructed to ask befor
 - [x] Unit tests for SQLite memory
 - [x] Screenshot-guided computer-use tool loop
 - [x] Bounded mouse, keyboard, window, scroll, app-launch, and website tools
+- [x] Unit tests for screenshot-to-display coordinate mapping and tool-call message ordering
 - [ ] Runtime validation of computer-use tool calling and vision support with the configured LLM provider
 - [ ] Runtime validation on Windows with real microphone, speakers, wake model, and provider credentials
 - [ ] More robust acoustic echo cancellation and configurable microphone sensitivity
